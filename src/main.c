@@ -18,10 +18,19 @@
 #include "config.h"
 #include "shell/shell.h"
 #include <stdio.h>
+#include <time.h>
 
 int main(void) {
+    time_t now;
+    struct tm *timeinfo;
+    char timestr[64];
+    
+    time(&now);
+    timeinfo = localtime(&now);
+    strftime(timestr, sizeof(timestr), "%Y-%m-%d %H:%M", timeinfo);
+    
     printf("Welcome to ebts version 1.\n");
-    printf("Last log in is on 2025-11-12 00:00\n");
+    printf("Last log in is on %s\n", timestr);
     
     shell_init();
     shell_run();

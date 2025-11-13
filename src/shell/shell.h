@@ -20,11 +20,11 @@
 
 #include "../config.h"
 #include "object.h"
+#include "user.h"
 
 typedef struct shell_state {
     object_t* current_object;
     char computer_name[64];
-    char user_name[64];
     int running;
 } shell_state_t;
 

@@ -25,9 +25,10 @@ static shell_state_t shell_state;
 
 void shell_init(void) {
     strcpy(shell_state.computer_name, "computer");
-    strcpy(shell_state.user_name, "user");
     shell_state.running = 1;
     
+    user_system_init();
+    user_prompt_login();
     command_system_init();
     object_system_init();
     shell_state.current_object = object_get_root();
@@ -64,7 +65,8 @@ void shell_cleanup(void) {
 
 void shell_print_prompt(shell_state_t* shell) {
     const char* current_name = shell->current_object ? shell->current_object->name : "unknown";
-    printf("[%s:%s] %s > ", shell->computer_name, shell->user_name, current_name);
+    const char* username = user_get_current();
+    printf("[%s:%s] %s > ", shell->computer_name, username, current_name);
     fflush(stdout);
 }
 

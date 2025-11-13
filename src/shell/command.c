@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "command.h"
+#include "user.h"
 #include "../utils/memory.h"
 #include "../utils/string.h"
 
@@ -51,7 +52,44 @@ int command_register(const char* command_name, command_handler_t command_functio
 }
 
 error_code_t command_execute(shell_state_t* shell, const char* input) {
+    if (strcmp(input, "whoami") == 0) {
+        return cmd_whoami(shell, 0, NULL);
+    } else if (strcmp(input, "users") == 0) {
+        return cmd_users(shell, 0, NULL);
+    } else if (strncmp(input, "switch ", 7) == 0) {
+        char* username = (char*)input + 7;
+        char* args[] = {"switch", username};
+        return cmd_switch(shell, 2, args);
+    }
     printf("Command: %s\n", input);
     return EC_SUCCESS;
+}
+
+error_code_t cmd_whoami(shell_state_t* shell, int argc, char* argv[]) {
+    (void)shell; (void)argc; (void)argv;
+    printf("%s\n", user_get_current());
+    return EC_SUCCESS;
+}
+
+error_code_t cmd_users(shell_state_t* shell, int argc, char* argv[]) {
+    (void)shell; (void)argc; (void)argv;
+    user_list_all();
+    return EC_SUCCESS;
+}
+
+error_code_t cmd_switch(shell_state_t* shell, int argc, char* argv[]) {
+    (void)shell;
+    if (argc < 2) {
+        printf("Usage: switch <username>\n");
+        return EC_ERROR;
+    }
+    
+    if (user_switch(argv[1]) == EC_SUCCESS) {
+        printf("Switched to user: %s\n", argv[1]);
+        return EC_SUCCESS;
+    } else {
+        printf("User '%s' not found\n", argv[1]);
+        return EC_ERROR;
+    }
 }
 

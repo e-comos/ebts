@@ -1,70 +1,70 @@
-# ebts 调试指南
+# ebts Debug Guide
 
-## 编译和运行
+## Build and Run
 
-### 基本编译
+### Basic Build
 ```bash
 make
 ```
 
-### 调试版本编译
+### Debug Build
 ```bash
 make debug
 ```
 
-### 运行程序
+### Run Program
 ```bash
 make run
-# 或者直接运行
+# or run directly
 ./ebts
 ```
 
-### 清理编译文件
+### Clean Build Files
 ```bash
 make clean
 ```
 
-## 调试方法
+## Debug Methods
 
-### 1. 使用 GDB 调试
+### 1. Using GDB Debugger
 ```bash
-# 编译调试版本
+# Build debug version
 make debug
 
-# 启动 GDB
+# Start GDB
 gdb ./ebts
 
-# GDB 常用命令
-(gdb) run                    # 运行程序
-(gdb) break main             # 在 main 函数设置断点
-(gdb) break shell.c:45       # 在指定文件行号设置断点
-(gdb) continue               # 继续执行
-(gdb) step                   # 单步执行
-(gdb) next                   # 下一行
-(gdb) print variable_name    # 打印变量值
-(gdb) backtrace             # 查看调用栈
-(gdb) quit                  # 退出 GDB
+# Common GDB commands
+(gdb) run                    # Run program
+(gdb) break main             # Set breakpoint at main function
+(gdb) break shell.c:45       # Set breakpoint at specific file:line
+(gdb) continue               # Continue execution
+(gdb) step                   # Step into
+(gdb) next                   # Next line
+(gdb) print variable_name    # Print variable value
+(gdb) backtrace             # Show call stack
+(gdb) quit                  # Exit GDB
 ```
 
-### 2. 使用 Valgrind 检查内存
+### 2. Using Valgrind for Memory Check
 ```bash
-# 安装 valgrind (如果没有)
+# Install valgrind (if not installed)
 brew install valgrind  # macOS
-# 或 sudo apt-get install valgrind  # Linux
+# or sudo apt-get install valgrind  # Linux
 
-# 检查内存泄漏
+# Check memory leaks
 valgrind --leak-check=full ./ebts
 ```
 
-### 3. 添加调试输出
-在代码中添加调试信息：
+### 3. Adding Debug Output
+Add debug information in code:
 ```c
 #ifdef DEBUG
-    printf("DEBUG: 变量值 = %d\n", variable);
+    printf("DEBUG: variable value = %d\n", variable);
 #endif
 ```
 
-### 4. 常见问题排查
-- 段错误：使用 GDB 查看崩溃位置
-- 内存泄漏：使用 Valgrind 检查
-- 编译错误：检查头文件包含和函数声明
+### 4. Common Issue Troubleshooting
+- Segmentation fault: Use GDB to find crash location
+- Memory leaks: Use Valgrind to check
+- Compile errors: Check header includes and function declarations

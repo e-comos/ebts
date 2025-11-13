@@ -89,5 +89,8 @@ error_code_t cmd_help(shell_state_t* shell, int argc, char* argv[]);
 error_code_t cmd_exit(shell_state_t* shell, int argc, char* argv[]);
 error_code_t cmd_clear(shell_state_t* shell, int argc, char* argv[]);
 error_code_t cmd_license(shell_state_t* shell, int argc, char* argv[]);
+error_code_t cmd_switch(shell_state_t* shell, int argc, char* argv[]);
+error_code_t cmd_whoami(shell_state_t* shell, int argc, char* argv[]);
+error_code_t cmd_users(shell_state_t* shell, int argc, char* argv[]);
 
 #endif /* COMMAND_H */
