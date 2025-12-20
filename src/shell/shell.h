@@ -24,7 +24,7 @@
 
 typedef struct shell_state {
     object_t* current_object;
-    char computer_name[64];
+    char hostname[64];
     int running;
 } shell_state_t;
 
@@ -33,5 +33,7 @@ void shell_run(void);
 void shell_cleanup(void);
 void shell_print_prompt(shell_state_t* shell);
 char* shell_read_input(void);
+void shell_set_hostname(const char* hostname);
+const char* shell_get_hostname(void);
 
 #endif /* SHELL_H */

@@ -16,9 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "command.h"
+#include "shell.h"
+#include "object.h"
 #include "user.h"
-#include "../utils/memory.h"
-#include "../utils/string.h"
+#include "commandbox.h"
+#include <stdio.h>
+#include <string.h>
 
 #define MAX_COMMANDS 250
 static command_entry_t command_registry[MAX_COMMANDS];
@@ -26,7 +29,7 @@ static int command_count = 0;
 
 void command_system_init(void) {
     command_count = 0;
-    printf("Command systems inited\n");
+    printf("Command system initialized\n");
 }
 
 void command_system_cleanup(void) {
@@ -34,11 +37,12 @@ void command_system_cleanup(void) {
 }
 
 int command_register(const char* command_name, command_handler_t command_function, 
-                     const char* command_describe, const char* command_help){
-    if (command_count>=MAX_COMMANDS){
-        printf("COMMAND (%s) CANNOT REGISTER!BECAUSE TOO MANY COMMANDS", command_name);
-        return COMMAND_REGISTRY_FULL; // I want to return 18 but something do not like me to return 18.Fuck C rules , well , maybe one day three-body will come to earth.
+                     const char* command_describe, const char* command_help) {
+    if (command_count >= MAX_COMMANDS) {
+        printf("Cannot register command '%s': registry full\n", command_name);
+        return -1;
     }
+    
     strncpy(command_registry[command_count].command_name, command_name, 49);
     command_registry[command_count].command_name[49] = '\0';
     command_registry[command_count].command_function = command_function;
@@ -46,23 +50,42 @@ int command_register(const char* command_name, command_handler_t command_functio
     command_registry[command_count].command_describe[69] = '\0';
     strncpy(command_registry[command_count].command_help, command_help, 104);
     command_registry[command_count].command_help[104] = '\0';
-
+    
     command_count++;
-    return COMMAND_SUCCESS;
+    return 0;
 }
 
 error_code_t command_execute(shell_state_t* shell, const char* input) {
-    if (strcmp(input, "whoami") == 0) {
-        return cmd_whoami(shell, 0, NULL);
-    } else if (strcmp(input, "users") == 0) {
-        return cmd_users(shell, 0, NULL);
-    } else if (strncmp(input, "switch ", 7) == 0) {
+    // Check for pipe operator ->
+    char* pipe_pos = strstr(input, " -> ");
+    if (pipe_pos) {
+        return command_execute_pipe(shell, input, pipe_pos);
+    }
+    
+    // Check registered commands first
+    for (int i = 0; i < command_count; i++) {
+        if (strcmp(input, command_registry[i].command_name) == 0) {
+            return command_registry[i].command_function(shell, 1, (char*[]){(char*)input});
+        }
+    }
+    
+    // Handle commands with arguments
+    if (strncmp(input, "switch ", 7) == 0) {
         char* username = (char*)input + 7;
         char* args[] = {"switch", username};
         return cmd_switch(shell, 2, args);
+    } else if (strncmp(input, "adduser ", 8) == 0) {
+        char* username = (char*)input + 8;
+        char* args[] = {"adduser", username};
+        return cmd_adduser(shell, 2, args);
+    } else if (strncmp(input, "lookup ", 7) == 0) {
+        char* target = (char*)input + 7;
+        char* args[] = {"lookup", target};
+        return cmd_lookup(shell, 2, args);
     }
-    printf("Command: %s\n", input);
-    return EC_SUCCESS;
+    
+    // Try external commandbox
+    return commandbox_execute_external(input);
 }
 
 error_code_t cmd_whoami(shell_state_t* shell, int argc, char* argv[]) {
@@ -93,3 +116,45 @@ error_code_t cmd_switch(shell_state_t* shell, int argc, char* argv[]) {
     }
 }
 
+error_code_t cmd_adduser(shell_state_t* shell, int argc, char* argv[]) {
+    (void)shell;
+    if (argc < 2) {
+        printf("Usage: adduser <username> [password]\n");
+        return EC_ERROR;
+    }
+    
+    const char* password = (argc > 2) ? argv[2] : "";
+    
+    if (user_create(argv[1], password) == EC_SUCCESS) {
+        printf("User '%s' created successfully\n", argv[1]);
+        return EC_SUCCESS;
+    } else {
+        printf("Failed to create user '%s' (user may already exist or max users reached)\n", argv[1]);
+        return EC_ERROR;
+    }
+}
+
+error_code_t cmd_lookup(shell_state_t* shell, int argc, char* argv[]) {
+    object_t* target = shell->current_object;
+    
+    if (argc > 1 && strcmp(argv[1], ".") != 0) {
+        target = object_find(shell->current_object, argv[1]);
+        if (!target) {
+            printf("Object '%s' not found\n", argv[1]);
+            return EC_ERROR;
+        }
+    }
+    
+    if (target->type != OBJ_TYPE_FOLDER) {
+        printf("'%s' is a FileObject, not a FolderObject\n", target->name);
+        return EC_ERROR;
+    }
+    
+    printf("Contents of %s:\n", target->name);
+    for (int i = 0; i < target->child_count; i++) {
+        const char* type = (target->children[i]->type == OBJ_TYPE_FOLDER) ? "FolderObject" : "FileObject";
+        printf("  %s (%s)\n", target->children[i]->name, type);
+    }
+    
+    return EC_SUCCESS;
+}

@@ -17,6 +17,7 @@
  */
 #include "shell.h"
 #include "command.h"
+#include "commandbox.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,13 +25,14 @@
 static shell_state_t shell_state;
 
 void shell_init(void) {
-    strcpy(shell_state.computer_name, "computer");
+    strcpy(shell_state.hostname, "computer");
     shell_state.running = 1;
     
     user_system_init();
     user_prompt_login();
     command_system_init();
     object_system_init();
+    commandbox_init();
     shell_state.current_object = object_get_root();
 }
 
@@ -59,15 +61,25 @@ void shell_run(void) {
 }
 
 void shell_cleanup(void) {
+    commandbox_cleanup();
     command_system_cleanup();
     object_system_cleanup();
 }
 
 void shell_print_prompt(shell_state_t* shell) {
-    const char* current_name = shell->current_object ? shell->current_object->name : "unknown";
+    const char* current_dir = shell->current_object ? shell->current_object->name : "unknown";
     const char* username = user_get_current();
-    printf("[%s:%s] %s > ", shell->computer_name, username, current_name);
+    printf("[%s:%s] %s > ", shell->hostname, username, current_dir);
     fflush(stdout);
+}
+
+void shell_set_hostname(const char* hostname) {
+    strncpy(shell_state.hostname, hostname, 63);
+    shell_state.hostname[63] = '\0';
+}
+
+const char* shell_get_hostname(void) {
+    return shell_state.hostname;
 }
 
 char* shell_read_input(void) {

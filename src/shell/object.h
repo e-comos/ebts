@@ -37,5 +37,6 @@ object_t* object_create(const char* name, object_type_t type);
 object_t* object_find(object_t* parent, const char* name);
 void object_add_child(object_t* parent, object_t* child);
 object_t* object_get_root(void);
+object_t* object_get_commandbox(void);
 
 #endif /* OBJECT_H */

@@ -24,6 +24,10 @@ static object_t* root_object = NULL;
 
 void object_system_init(void) {
     root_object = object_create("root", OBJ_TYPE_FOLDER);
+    
+    // Create empty commandbox folder (commands will be added by commandbox library)
+    object_t* commandbox = object_create("commandbox", OBJ_TYPE_FOLDER);
+    object_add_child(root_object, commandbox);
 }
 
 void object_system_cleanup(void) {
@@ -71,4 +75,8 @@ void object_add_child(object_t* parent, object_t* child) {
 
 object_t* object_get_root(void) {
     return root_object;
+}
+
+object_t* object_get_commandbox(void) {
+    return object_find(root_object, "commandbox");
 }

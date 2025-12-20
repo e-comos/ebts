@@ -23,6 +23,7 @@ SOURCES = $(SRCDIR)/main.c \
           $(SRCDIR)/shell/command.c \
           $(SRCDIR)/shell/object.c \
           $(SRCDIR)/shell/user.c \
+          $(SRCDIR)/shell/commandbox.c \
           $(SRCDIR)/utils/memory.c \
           $(SRCDIR)/utils/string.c
 

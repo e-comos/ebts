@@ -18,6 +18,7 @@ typedef struct user {
 
 void user_system_init(void);
 error_code_t user_add(const char* username, const char* password);
+error_code_t user_create(const char* username, const char* password);
 error_code_t user_login(const char* username, const char* password);
 error_code_t user_switch(const char* username);
 const char* user_get_current(void);

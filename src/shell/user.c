@@ -33,6 +33,17 @@ error_code_t user_add(const char* username, const char* password) {
     return EC_SUCCESS;
 }
 
+error_code_t user_create(const char* username, const char* password) {
+    // Check if user already exists
+    for (int i = 0; i < user_count; i++) {
+        if (strcmp(users[i].username, username) == 0) {
+            return EC_ERROR; // User already exists
+        }
+    }
+    
+    return user_add(username, password);
+}
+
 error_code_t user_switch(const char* username) {
     for (int i = 0; i < user_count; i++) {
         if (strcmp(users[i].username, username) == 0) {
