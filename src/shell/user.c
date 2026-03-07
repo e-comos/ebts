@@ -18,6 +18,8 @@ void user_system_init(void) {
     user_add("user", "password");
     user_add("admin", "admin123");
     user_add("guest", "");
+    // TODO : It is too simple. We should implement a more secure user management system with password hashing and permissions.
+    // TODO : UAL developing.
 }
 
 error_code_t user_add(const char* username, const char* password) {

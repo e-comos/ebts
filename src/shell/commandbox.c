@@ -9,7 +9,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef ECOMOS_BUILD
+#define COMMANDBOX_PATH "/system/commandbox/bin/commands"
+#else
 #define COMMANDBOX_PATH "/Users/ddd/ebts/commandbox/bin/commands"
+#endif
 
 static const char* external_commands[] = {
     "lookup", "saw", "del", "copy", "goto", "info-of", "output", NULL

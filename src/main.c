@@ -1,6 +1,6 @@
 /**
  * ebts - E-comOS Basic Terminal Shell
- * Copyright (C) 2025 E-comOS Project
+ * Copyright (C) 2025,2026 E-comOS Project
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published
@@ -19,6 +19,30 @@
 #include "shell/shell.h"
 #include <stdio.h>
 #include <time.h>
+#include <string.h>
+
+int main(void);
+
+#ifdef ECOMOS_BUILD
+#include "ecomos_types.h"
+#include "syscalls.h"
+#include "eclib/ipc_message.h"
+
+// E-comOS entry point
+void ebts_service_entry(void) {
+    // Register as shell service
+    struct ipc_message msg;
+    msg.sender = SERVICE_SHELL;
+    msg.size = 40;
+    msg.data[0] = MSG_SERVICE_REGISTER;
+    msg.data[1] = SERVICE_SHELL;
+    strcpy((char*)&msg.data[8], "ebts_shell");
+    ipc_send(0, &msg);
+    
+    // Start shell
+    main();
+}
+#endif
 
 int main(void) {
     time_t now;

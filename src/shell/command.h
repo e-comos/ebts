@@ -42,5 +42,5 @@ error_code_t cmd_users(shell_state_t* shell, int argc, char* argv[]);
 error_code_t cmd_switch(shell_state_t* shell, int argc, char* argv[]);
 error_code_t cmd_adduser(shell_state_t* shell, int argc, char* argv[]);
 error_code_t cmd_lookup(shell_state_t* shell, int argc, char* argv[]);
-
+error_code_t command_execute_pipe(shell_state_t* shell, const char* input, char* pipe_pos);
 #endif /* COMMAND_H */

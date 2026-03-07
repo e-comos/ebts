@@ -13,7 +13,7 @@
 # * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c99 -g
+CFLAGS = -Wall -Wextra -std=c99 -g -Iinclude/ -I../ECLib/include
 SRCDIR = src
 OBJDIR = build
 TARGET = ebts
@@ -25,7 +25,8 @@ SOURCES = $(SRCDIR)/main.c \
           $(SRCDIR)/shell/user.c \
           $(SRCDIR)/shell/commandbox.c \
           $(SRCDIR)/utils/memory.c \
-          $(SRCDIR)/utils/string.c
+          $(SRCDIR)/utils/string.c \
+          $(SRCDIR)/shell/prompt.c
 
 OBJECTS = $(SOURCES:$(SRCDIR)/%.c=$(OBJDIR)/%.o)
 
