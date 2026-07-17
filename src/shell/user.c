@@ -3,7 +3,7 @@
  * Copyright (C) 2025 E-comOS Project
  */
 #include "user.h"
-#include <stdio.h>
+#include "console.h"
 #include <string.h>
 
 static user_t users[MAX_USERS];
@@ -46,6 +46,19 @@ error_code_t user_create(const char* username, const char* password) {
     return user_add(username, password);
 }
 
+error_code_t user_login(const char* username, const char* password) {
+    for (int i = 0; i < user_count; i++) {
+        if (strcmp(users[i].username, username) == 0) {
+            if (strcmp(users[i].password, password) == 0) {
+                current_user_index = i;
+                return EC_SUCCESS;
+            }
+            return EC_ERROR;
+        }
+    }
+    return EC_ERROR;
+}
+
 error_code_t user_switch(const char* username) {
     for (int i = 0; i < user_count; i++) {
         if (strcmp(users[i].username, username) == 0) {
@@ -64,9 +77,9 @@ const char* user_get_current(void) {
 }
 
 void user_list_all(void) {
-    printf("Available users:\n");
+    console_print("Available users:\n");
     for (int i = 0; i < user_count; i++) {
-        printf("  %s%s\n", users[i].username, 
+        console_printf("  %s%s\n", users[i].username,
                (i == current_user_index) ? " (current)" : "");
     }
 }
@@ -74,27 +87,20 @@ void user_list_all(void) {
 void user_prompt_login(void) {
     char username[MAX_USERNAME];
     
-    printf("Available users: ");
+    console_print("Available users: ");
     for (int i = 0; i < user_count; i++) {
-        printf("%s%s", users[i].username, (i < user_count - 1) ? ", " : "");
+        console_printf("%s%s", users[i].username, (i < user_count - 1) ? ", " : "");
     }
-    printf("\n");
+    console_print("\n");
     
     while (current_user_index == -1) {
-        printf("Login as: ");
-        fflush(stdout);
-        
-        if (fgets(username, sizeof(username), stdin)) {
-            size_t len = strlen(username);
-            if (len > 0 && username[len-1] == '\n') {
-                username[len-1] = '\0';
-            }
-            
+        console_print("Login as: ");
+        if (console_readline(username, sizeof(username))) {
             if (user_switch(username) == EC_SUCCESS) {
-                printf("Welcome, %s!\n", username);
+                console_printf("Welcome, %s!\n", username);
                 break;
             } else {
-                printf("User '%s' not found. Try again.\n", username);
+                console_printf("User '%s' not found. Try again.\n", username);
             }
         }
     }

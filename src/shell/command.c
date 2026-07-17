@@ -20,7 +20,7 @@
 #include "object.h"
 #include "user.h"
 #include "commandbox.h"
-#include <stdio.h>
+#include "console.h"
 #include <string.h>
 
 #define MAX_COMMANDS 250
@@ -29,7 +29,7 @@ static int command_count = 0;
 
 void command_system_init(void) {
     command_count = 0;
-    printf("Command system initialized\n");
+    console_print("Command system initialized\n");
 }
 
 void command_system_cleanup(void) {
@@ -39,7 +39,7 @@ void command_system_cleanup(void) {
 int command_register(const char* command_name, command_handler_t command_function, 
                      const char* command_describe, const char* command_help) {
     if (command_count >= MAX_COMMANDS) {
-        printf("Cannot register command '%s': registry full\n", command_name);
+        console_printf("Cannot register command '%s': registry full\n", command_name);
         return -1;
     }
     
@@ -85,12 +85,13 @@ error_code_t command_execute(shell_state_t* shell, const char* input) {
     }
     
     // Try external commandbox
+    console_printf("Unknown command: %s\n", input);
     return commandbox_execute_external(input);
 }
 
 error_code_t cmd_whoami(shell_state_t* shell, int argc, char* argv[]) {
     (void)shell; (void)argc; (void)argv;
-    printf("%s\n", user_get_current());
+    console_printf("%s\n", user_get_current());
     return EC_SUCCESS;
 }
 
@@ -103,15 +104,15 @@ error_code_t cmd_users(shell_state_t* shell, int argc, char* argv[]) {
 error_code_t cmd_switch(shell_state_t* shell, int argc, char* argv[]) {
     (void)shell;
     if (argc < 2) {
-        printf("Usage: switch <username>\n");
+        console_print("Usage: switch <username>\n");
         return EC_ERROR;
     }
     
     if (user_switch(argv[1]) == EC_SUCCESS) {
-        printf("Switched to user: %s\n", argv[1]);
+        console_printf("Switched to user: %s\n", argv[1]);
         return EC_SUCCESS;
     } else {
-        printf("User '%s' not found\n", argv[1]);
+        console_printf("User '%s' not found\n", argv[1]);
         return EC_ERROR;
     }
 }
@@ -119,17 +120,17 @@ error_code_t cmd_switch(shell_state_t* shell, int argc, char* argv[]) {
 error_code_t cmd_adduser(shell_state_t* shell, int argc, char* argv[]) {
     (void)shell;
     if (argc < 2) {
-        printf("Usage: adduser <username> [password]\n");
+        console_print("Usage: adduser <username> [password]\n");
         return EC_ERROR;
     }
     
     const char* password = (argc > 2) ? argv[2] : "";
     
     if (user_create(argv[1], password) == EC_SUCCESS) {
-        printf("User '%s' created successfully\n", argv[1]);
+        console_printf("User '%s' created successfully\n", argv[1]);
         return EC_SUCCESS;
     } else {
-        printf("Failed to create user '%s' (user may already exist or max users reached)\n", argv[1]);
+        console_printf("Failed to create user '%s' (user may already exist or max users reached)\n", argv[1]);
         return EC_ERROR;
     }
 }
@@ -140,20 +141,20 @@ error_code_t cmd_lookup(shell_state_t* shell, int argc, char* argv[]) {
     if (argc > 1 && strcmp(argv[1], ".") != 0) {
         target = object_find(shell->current_object, argv[1]);
         if (!target) {
-            printf("Object '%s' not found\n", argv[1]);
+            console_printf("Object '%s' not found\n", argv[1]);
             return EC_ERROR;
         }
     }
     
     if (target->type != OBJ_TYPE_FOLDER) {
-        printf("'%s' is a FileObject, not a FolderObject\n", target->name);
+        console_printf("'%s' is a FileObject, not a FolderObject\n", target->name);
         return EC_ERROR;
     }
     
-    printf("Contents of %s:\n", target->name);
+    console_printf("Contents of %s:\n", target->name);
     for (int i = 0; i < target->child_count; i++) {
         const char* type = (target->children[i]->type == OBJ_TYPE_FOLDER) ? "FolderObject" : "FileObject";
-        printf("  %s (%s)\n", target->children[i]->name, type);
+        console_printf("  %s (%s)\n", target->children[i]->name, type);
     }
     
     return EC_SUCCESS;

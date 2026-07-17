@@ -16,11 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
  */
-#ifndef STRING_H
-#define STRING_H
+#ifndef EBTS_UTILS_STRING_H
+#define EBTS_UTILS_STRING_H
 
 #include <stdlib.h>
 
 char* safe_strdup(const char* str);
+void trim(char* str);
 
-#endif /* STRING_H */
+#endif /* EBTS_UTILS_STRING_H */

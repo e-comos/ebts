@@ -16,8 +16,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
  */
-#include "string.h"
 #include <string.h>
+#include <stdlib.h>
+#include "string.h"
+
+void trim(char* str) {
+    if (!str) return;
+    char* start = str;
+    while (*start == ' ' || *start == '\t') start++;
+    if (start != str) memmove(str, start, strlen(start) + 1);
+    size_t len = strlen(str);
+    while (len > 0 && (str[len-1] == ' ' || str[len-1] == '\t')) {
+        str[--len] = '\0';
+    }
+}
 
 char* safe_strdup(const char* str) {
     if (!str) return NULL;

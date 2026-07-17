@@ -18,9 +18,12 @@
 #include "shell.h"
 #include "command.h"
 #include "commandbox.h"
-#include <stdio.h>
-#include <stdlib.h>
+#include "console.h"
+#include "../utils/heap.h"
 #include <string.h>
+#ifndef ECOMOS_BUILD
+#include <stdlib.h>
+#endif
 
 static shell_state_t shell_state;
 
@@ -56,7 +59,7 @@ void shell_run(void) {
             }
         }
         
-        free(input);
+        ebts_free(input);
     }
 }
 
@@ -69,8 +72,7 @@ void shell_cleanup(void) {
 void shell_print_prompt(shell_state_t* shell) {
     const char* current_dir = shell->current_object ? shell->current_object->name : "unknown";
     const char* username = user_get_current();
-    printf("[%s:%s] %s > ", shell->hostname, username, current_dir);
-    fflush(stdout);
+    console_printf("[%s:%s] %s > ", shell->hostname, username, current_dir);
 }
 
 void shell_set_hostname(const char* hostname) {
@@ -83,17 +85,10 @@ const char* shell_get_hostname(void) {
 }
 
 char* shell_read_input(void) {
-    char* input = malloc(MAX_INPUT_LENGTH);
+    char* input = ebts_malloc(MAX_INPUT_LENGTH);
     if (!input) return NULL;
-    
-    if (fgets(input, MAX_INPUT_LENGTH, stdin)) {
-        size_t len = strlen(input);
-        if (len > 0 && input[len-1] == '\n') {
-            input[len-1] = '\0';
-        }
+    if (console_readline(input, MAX_INPUT_LENGTH))
         return input;
-    }
-    
-    free(input);
+    ebts_free(input);
     return NULL;
 }

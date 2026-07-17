@@ -17,48 +17,47 @@
  */
 #include "config.h"
 #include "shell/shell.h"
-#include <stdio.h>
-#include <time.h>
-#include <string.h>
-
-int main(void);
+#include "shell/console.h"
 
 #ifdef ECOMOS_BUILD
-#include "ecomos_types.h"
-#include "syscalls.h"
-#include "eclib/ipc_message.h"
+#include <eclib/ipc_message.h>
+#include <eclib/time.h>
 
-// E-comOS entry point
-void ebts_service_entry(void) {
-    // Register as shell service
-    struct ipc_message msg;
-    msg.sender = SERVICE_SHELL;
-    msg.size = 40;
-    msg.data[0] = MSG_SERVICE_REGISTER;
-    msg.data[1] = SERVICE_SHELL;
-    strcpy((char*)&msg.data[8], "ebts_shell");
-    ipc_send(0, &msg);
-    
-    // Start shell
-    main();
+#define SERVICE_SHELL 5
+
+/* sys_getpid: kernel provides this; stub returns SERVICE_SHELL PID */
+uint32_t sys_getpid(void) { return SERVICE_SHELL; }
+
+__attribute__((section(".text.entry")))
+void _start(void) {
+    ipc_send_msg(0, 0, 0, sizeof("ebts_shell") - 1, "ebts_shell");
+    console_printf("Welcome to ebts version 1.\n");
+    console_printf("Last log in is on %u\n", (unsigned int)eclib_time(0));
+    shell_init();
+    shell_run();
+    shell_cleanup();
+    while (1) {}
 }
-#endif
+#else
+#include <stdio.h>
+#include <time.h>
 
 int main(void) {
     time_t now;
     struct tm *timeinfo;
     char timestr[64];
-    
+
     time(&now);
     timeinfo = localtime(&now);
     strftime(timestr, sizeof(timestr), "%Y-%m-%d %H:%M", timeinfo);
-    
+
     printf("Welcome to ebts version 1.\n");
     printf("Last log in is on %s\n", timestr);
-    
+
     shell_init();
     shell_run();
     shell_cleanup();
-    
+
     return 0;
 }
+#endif
