@@ -36,11 +36,16 @@ error_code_t command_execute(shell_state_t* shell, const char* input);
 int command_register(const char* command_name, command_handler_t command_function, 
                      const char* command_describe, const char* command_help);
 
-// Built-in commands
-error_code_t cmd_whoami(shell_state_t* shell, int argc, char* argv[]);
-error_code_t cmd_users(shell_state_t* shell, int argc, char* argv[]);
-error_code_t cmd_switch(shell_state_t* shell, int argc, char* argv[]);
-error_code_t cmd_adduser(shell_state_t* shell, int argc, char* argv[]);
-error_code_t cmd_lookup(shell_state_t* shell, int argc, char* argv[]);
-error_code_t command_execute_pipe(shell_state_t* shell, const char* input, char* pipe_pos);
+/* 3S built-in commands */
+error_code_t cmd_lookup(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_goto(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_where(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_connect(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_del(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_create_dir(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_del_dir(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_pm(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_sysinfo(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_whoami(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_info_of(shell_state_t *shell, int argc, char *argv[]);
 #endif /* COMMAND_H */

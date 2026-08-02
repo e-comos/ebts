@@ -19,21 +19,15 @@
 #define SHELL_H
 
 #include "../config.h"
-#include "object.h"
-#include "user.h"
 
 typedef struct shell_state {
-    object_t* current_object;
-    char hostname[64];
     int running;
 } shell_state_t;
 
 void shell_init(void);
 void shell_run(void);
 void shell_cleanup(void);
-void shell_print_prompt(shell_state_t* shell);
-char* shell_read_input(void);
-void shell_set_hostname(const char* hostname);
-const char* shell_get_hostname(void);
+void shell_print_prompt(shell_state_t *shell);
+char *shell_read_input(void);
 
-#endif /* SHELL_H */
+#endif

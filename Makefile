@@ -14,13 +14,7 @@
 
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c99 -g -Iinclude/
-ECLIB_DIR    = ../ECLib
-ECLIB_LIB    = $(ECLIB_DIR)/lib/libeclib_baremetal.a
-
-ECOMOS_CFLAGS = -m32 -ffreestanding -nostdlib -fno-builtin -fno-stack-protector \
-                -std=c99 -O2 -Isrc/ -I$(ECLIB_DIR)/include -DECOMOS_BUILD \
-                -include src/compat.h
-ECOMOS_LDFLAGS = -m elf_i386 -T ebts.ld --oformat binary
+ECLIB_LIB ?= /usr/local/lib/libeclib.a
 SRCDIR = src
 OBJDIR = build
 TARGET = ebts
@@ -29,7 +23,6 @@ BIN_TARGET = ebts.bin
 SOURCES = $(SRCDIR)/main.c \
           $(SRCDIR)/shell/shell.c \
           $(SRCDIR)/shell/command.c \
-          $(SRCDIR)/shell/object.c \
           $(SRCDIR)/shell/user.c \
           $(SRCDIR)/shell/commandbox.c \
           $(SRCDIR)/shell/console.c \
@@ -43,7 +36,7 @@ BIN_OBJECTS = $(SOURCES:$(SRCDIR)/%.c=$(OBJDIR)/ecomos/%.o)
 
 .PHONY: all clean debug run bin
 
-all: $(TARGET)
+all: $(TARGET) $(BIN_TARGET)
 
 # --- Dev build (Linux host, standard libc) ---
 $(TARGET): $(OBJECTS)
@@ -53,18 +46,11 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# --- Flat binary build (E-comOS target) ---
-bin: $(ECLIB_LIB) $(BIN_TARGET)
+# --- Flat binary build from the host executable ---
+bin: $(BIN_TARGET)
 
-$(ECLIB_LIB):
-	$(MAKE) -C $(ECLIB_DIR) -f Makefile.baremetal baremetal
-
-$(BIN_TARGET): $(BIN_OBJECTS)
-	ld $(ECOMOS_LDFLAGS) -o $(BIN_TARGET) $(BIN_OBJECTS) $(ECLIB_LIB)
-
-$(OBJDIR)/ecomos/%.o: $(SRCDIR)/%.c
-	@mkdir -p $(dir $@)
-	$(CC) $(ECOMOS_CFLAGS) -c $< -o $@
+$(BIN_TARGET): $(TARGET)
+	objcopy -O binary $(TARGET) $(BIN_TARGET)
 
 debug: CFLAGS += -DDEBUG -O0
 debug: $(TARGET)
