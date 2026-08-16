@@ -1,24 +1,21 @@
-# *
-# * This program is free software: you can redistribute it and/or modify
-# * it under the terms of the GNU Affero General Public License as published
-# * by the Free Software Foundation, either version 3 of the License, or
-# * (at your option) any later version.
-# *
-# * This program is distributed in the hope that it will be useful,
-# * but WITHOUT ANY WARRANTY; without even the implied warranty of
-# * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# * GNU Affero General Public License for more details.
-# *
-# * You should have received a copy of the GNU Affero General Public License
-# * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+CC      = x86_64-elf-gcc
+AS      = x86_64-elf-as
 
-CC = gcc
-CFLAGS = -Wall -Wextra -std=c99 -g -Iinclude/
-ECLIB_LIB ?= /usr/local/lib/libeclib.a
+# User-local prefix pointing to where eclib was installed
+PREFIX  ?= $(HOME)/.local/eclib
+
+CFLAGS  = -Wall -Wextra -std=c99 -g -Iinclude/ -I$(PREFIX)/include -ffreestanding -nostdlib -static -fno-pie -no-pie -mno-red-zone
+LDFLAGS = -L$(PREFIX)/lib -nostdlib -static -no-pie -Wl,-Map=service.map -T ebts.ld
+LDLIBS  = -leclib
+
 SRCDIR = src
 OBJDIR = build
 TARGET = ebts
 BIN_TARGET = ebts.bin
+
+# Separate startup assembly from standard C sources
+START_SRC = $(SRCDIR)/start.S
+START_OBJ = $(OBJDIR)/start.o
 
 SOURCES = $(SRCDIR)/main.c \
           $(SRCDIR)/shell/shell.c \
@@ -31,26 +28,31 @@ SOURCES = $(SRCDIR)/main.c \
           $(SRCDIR)/utils/heap.c \
           $(SRCDIR)/shell/prompt.c
 
-OBJECTS     = $(SOURCES:$(SRCDIR)/%.c=$(OBJDIR)/%.o)
-BIN_OBJECTS = $(SOURCES:$(SRCDIR)/%.c=$(OBJDIR)/ecomos/%.o)
+OBJECTS = $(START_OBJ) $(SOURCES:$(SRCDIR)/%.c=$(OBJDIR)/%.o)
 
-.PHONY: all clean debug run bin
+.PHONY: all clean debug bin run
 
 all: $(TARGET) $(BIN_TARGET)
 
-# --- Dev build (Linux host, standard libc) ---
+# --- Dev build ---
 $(TARGET): $(OBJECTS)
-	$(CC) $(OBJECTS) -o $(TARGET)
+	$(CC) $(LDFLAGS) $(OBJECTS) -o $(TARGET) $(LDLIBS)
 
+# Rule for compiling C files
 $(OBJDIR)/%.o: $(SRCDIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# --- Flat binary build from the host executable ---
+# Rule for assembling start.S
+$(START_OBJ): $(START_SRC)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# --- Flat binary build using cross-objcopy ---
 bin: $(BIN_TARGET)
 
 $(BIN_TARGET): $(TARGET)
-	objcopy -O binary $(TARGET) $(BIN_TARGET)
+	x86_64-elf-objcopy -O binary $(TARGET) $(BIN_TARGET)
 
 debug: CFLAGS += -DDEBUG -O0
 debug: $(TARGET)
@@ -59,4 +61,5 @@ clean:
 	rm -rf $(OBJDIR) $(TARGET) $(BIN_TARGET)
 
 run: $(TARGET)
-	./$(TARGET)
+	@echo "Error: Cannot execute bare-metal ELF binaries directly on macOS host."
+	@echo "Use QEMU or your microkernel loader to run $(BIN_TARGET)."

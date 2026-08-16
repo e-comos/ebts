@@ -5,11 +5,8 @@
 #include "user.h"
 #include "console.h"
 #include <string.h>
-
-#ifdef ECOMOS_BUILD
 #include <slfd.h>
 
-void user_system_init(void) {}
 
 const char *user_get_current(void) {
     int lvl = whoami();
@@ -31,11 +28,3 @@ void user_prompt_login(void) {
     console_printf("Logged in as: %s\n", user_get_current());
 }
 
-#else
-/* Dev build: minimal stub */
-static const char *current = "user";
-void user_system_init(void) {}
-const char *user_get_current(void) { return current; }
-void user_list_all(void) { console_printf("user (current)\n"); }
-void user_prompt_login(void) {}
-#endif

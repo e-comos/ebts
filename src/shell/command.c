@@ -7,9 +7,7 @@
 #include "console.h"
 #include <string.h>
 
-#ifdef ECOMOS_BUILD
 #include <slfd.h>
-#endif
 
 #define MAX_COMMANDS 64
 static command_entry_t command_registry[MAX_COMMANDS];
@@ -67,7 +65,6 @@ error_code_t command_execute(shell_state_t *shell, const char *input) {
 
 error_code_t cmd_lookup(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
-#ifdef ECOMOS_BUILD
     const char *path = (argc > 1) ? argv[1] : ".";
     fid_t dir = fs_opendir(path);
     if (dir < 0) { console_printf("lookup: cannot open %s\n", path); return EC_ERROR; }
@@ -75,39 +72,27 @@ error_code_t cmd_lookup(shell_state_t *shell, int argc, char *argv[]) {
     while (fs_readdir(dir, &ent) > 0)
         console_printf("%s\n", ent.d_name);
     fs_closedir(dir);
-#else
-    console_print("(lookup: no FS in dev build)\n");
-#endif
     return EC_SUCCESS;
 }
 
 error_code_t cmd_goto(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
     if (argc < 2) { console_print("Usage: goto <path>\n"); return EC_ERROR; }
-#ifdef ECOMOS_BUILD
     if (godir(argv[1]) != 0) { console_printf("goto: %s: no such directory\n", argv[1]); return EC_ERROR; }
-#else
-    console_printf("(goto %s: no FS in dev build)\n", argv[1]);
-#endif
     return EC_SUCCESS;
 }
 
 error_code_t cmd_where(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell; (void)argc; (void)argv;
-#ifdef ECOMOS_BUILD
     char buf[256];
     if (getwd(buf, sizeof(buf)) == 0) console_printf("%s\n", buf);
     else console_print("where: error\n");
-#else
-    console_print("/\n");
-#endif
     return EC_SUCCESS;
 }
 
 error_code_t cmd_connect(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
     if (argc < 2) { console_print("Usage: connect <file...>\n"); return EC_ERROR; }
-#ifdef ECOMOS_BUILD
     for (int i = 1; i < argc; i++) {
         fid_t f = open("f", "r", argv[i]);
         if (f < 0) { console_printf("connect: %s: not found\n", argv[i]); continue; }
@@ -117,57 +102,40 @@ error_code_t cmd_connect(shell_state_t *shell, int argc, char *argv[]) {
             write("d", 1, chunk, (size_t)n);
         close("f", f);
     }
-#else
-    console_print("(connect: no FS in dev build)\n");
-#endif
     return EC_SUCCESS;
 }
 
 error_code_t cmd_del(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
     if (argc < 2) { console_print("Usage: del <path>\n"); return EC_ERROR; }
-#ifdef ECOMOS_BUILD
     if (fs_unlink(argv[1]) != 0) { console_printf("del: %s: failed\n", argv[1]); return EC_ERROR; }
-#else
-    console_printf("(del %s: no FS in dev build)\n", argv[1]);
-#endif
     return EC_SUCCESS;
 }
 
 error_code_t cmd_create_dir(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
     if (argc < 2) { console_print("Usage: create.dir <path>\n"); return EC_ERROR; }
-#ifdef ECOMOS_BUILD
     uint32_t attr = ULA_MAKE_ATTR(LV_GENERAL, LV_GENERAL, 0, ULA_TYPE_DIR);
     if (mkdir(argv[1], attr) != 0) { console_printf("create.dir: %s: failed\n", argv[1]); return EC_ERROR; }
-#else
     console_printf("(create.dir %s: no FS in dev build)\n", argv[1]);
-#endif
-    return EC_SUCCESS;
+	return EC_SUCCESS;
 }
 
 error_code_t cmd_del_dir(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
     if (argc < 2) { console_print("Usage: del.dir <path>\n"); return EC_ERROR; }
-#ifdef ECOMOS_BUILD
     if (rmdir(argv[1]) != 0) { console_printf("del.dir: %s: failed\n", argv[1]); return EC_ERROR; }
-#else
-    console_printf("(del.dir %s: no FS in dev build)\n", argv[1]);
-#endif
     return EC_SUCCESS;
 }
 
 error_code_t cmd_pm(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
     if (argc >= 3 && strcmp(argv[1], "kill") == 0) {
-#ifdef ECOMOS_BUILD
         int pid = 0;
         for (int i = 0; argv[2][i]; i++) pid = pid * 10 + (argv[2][i] - '0');
         uint32_t sig = (argc >= 4) ? (uint32_t)(argv[3][0] - '0') : PROCSIG_TERM;
         proc_signal_send((pid_t)pid, sig);
-#else
         console_printf("(pm kill %s: no kernel in dev build)\n", argv[2]);
-#endif
         return EC_SUCCESS;
     }
     console_print("Usage: pm kill <PID> [signal]\n");
@@ -176,27 +144,19 @@ error_code_t cmd_pm(shell_state_t *shell, int argc, char *argv[]) {
 
 error_code_t cmd_sysinfo(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell; (void)argc; (void)argv;
-#ifdef ECOMOS_BUILD
     struct utsname u = {0};
     /* sys_info_sys via syscall 21 */
     extern long syscall(long, ...);
     syscall(21, (long)&u, 0, 0, 0, 0, 0);
     console_printf("%s %s %s\n", u.sysname, u.release, u.machine);
-#else
-    console_print("E-comOS dev-build\n");
-#endif
     return EC_SUCCESS;
 }
 
 error_code_t cmd_whoami(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell; (void)argc; (void)argv;
-#ifdef ECOMOS_BUILD
     int lvl = whoami();
     const char *names[] = {"root", "user", "restricted", "service"};
     console_printf("%s\n", (lvl >= 0 && lvl <= 3) ? names[lvl] : "unknown");
-#else
-    console_print("user\n");
-#endif
     return EC_SUCCESS;
 }
 

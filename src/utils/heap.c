@@ -4,7 +4,6 @@
  */
 #include "heap.h"
 
-#ifdef ECOMOS_BUILD
 /* Heap: 0x501000 - 0x5F0000 (956 KB) */
 #define HEAP_START ((char*)0x501000)
 #define HEAP_END   ((char*)0x5F0000)
@@ -66,12 +65,6 @@ void ebts_free(void* ptr) {
     while (hdr->next && hdr->next->free) {
         hdr->size += HEADER_SIZE + hdr->next->size;
         hdr->next  = hdr->next->next;
-    }
+    
+	}
 }
-
-#else
-/* Dev build: delegate to libc */
-#include <stdlib.h>
-void* ebts_malloc(size_t size) { return malloc(size); }
-void  ebts_free(void* ptr)     { free(ptr); }
-#endif /* ECOMOS_BUILD */

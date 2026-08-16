@@ -1,19 +1,41 @@
 /**
- * ebts - E-comOS Basic Terminal Shell
+* ebts - E-comOS Basic Terminal Shell
  * Copyright (C) 2025,2026 Saladin5101
  */
 #include "console.h"
 #include <stdarg.h>
-
-#ifdef ECOMOS_BUILD
+#include <stdlib.h>
 #include <slfd.h>
+#include <string.h>
 
 #define DISPLAY_SERVICE_PID  2
 #define MSG_CONSOLE_WRITE    1
 #define MSG_CONSOLE_READ     2
 
 void console_putchar(char c) {
-    ipc_send_msg(MSG_CONSOLE_WRITE, 0, DISPLAY_SERVICE_PID, 1, &c);
+    ipc_message_t msg = {0};
+    msg.type = MSG_CONSOLE_WRITE;
+    msg.target = DISPLAY_SERVICE_PID;
+    msg.size = 1;
+    msg.data[0] = c;
+
+    long ret;
+    register long r10 __asm__("r10") = 0;
+    register long r8  __asm__("r8")  = 0;
+    register long r9  __asm__("r9")  = 0;
+    __asm__ volatile (
+        "syscall"
+        : "=a"(ret)
+        : "a"(1L),
+          "D"((long)DISPLAY_SERVICE_PID),
+          "S"((long)&msg),
+          "d"(0L),
+          "r"(r10),
+          "r"(r8),
+          "r"(r9)
+        : "rcx", "r11", "memory"
+    );
+    (void)ret;
 }
 
 void console_print(const char *str) {
@@ -33,14 +55,16 @@ void console_print(const char *str) {
 char *console_readline(char *buf, int len) {
     if (!buf || len <= 0) return 0;
     int i = 0;
+    ipc_message_t *resp = malloc(sizeof(ipc_message_t));
+    if (!resp) return 0;
     while (i < len - 1) {
-        ipc_message_t resp = {0};
+        memset(resp, 0, sizeof(ipc_message_t));
         ipc_send_msg(MSG_CONSOLE_READ, 0, DISPLAY_SERVICE_PID, 0, 0);
-        if (ipc_receive_msg(&resp, -1) != 0 || resp.size == 0) {
-            if (i == 0) return 0;
+        if (ipc_receive_msg(resp, -1) != 0 || resp->size == 0) {
+            if (i == 0) { free(resp); return 0; }
             break;
         }
-        char c = (char)resp.data[0];
+        char c = (char)resp->data[0];
         if (c == '\n' || c == '\r') {
             ipc_send_msg(MSG_CONSOLE_WRITE, 0, DISPLAY_SERVICE_PID, 1, "\n");
             break;
@@ -52,22 +76,10 @@ char *console_readline(char *buf, int len) {
         buf[i++] = c;
         ipc_send_msg(MSG_CONSOLE_WRITE, 0, DISPLAY_SERVICE_PID, 1, &c);
     }
+    free(resp);
     buf[i] = '\0';
     return buf;
 }
-
-#else
-#include <stdio.h>
-void console_putchar(char c) { putchar(c); }
-void console_print(const char *str) { if (str) fputs(str, stdout); }
-char *console_readline(char *buf, int len) {
-    if (!fgets(buf, len, stdin)) return 0;
-    int i = 0;
-    while (buf[i] && buf[i] != '\n') i++;
-    buf[i] = '\0';
-    return buf;
-}
-#endif
 
 static void _print_uint(unsigned int v) {
     char tmp[12];

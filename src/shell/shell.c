@@ -2,17 +2,14 @@
 #include "command.h"
 #include "commandbox.h"
 #include "console.h"
-#include "user.h"
 #include <string.h>
 
 static shell_state_t shell_state;
 
 void shell_init(void) {
     shell_state.running = 1;
-    user_system_init();
     command_system_init();
     commandbox_init();
-    user_prompt_login();
 }
 
 void shell_run(void) {

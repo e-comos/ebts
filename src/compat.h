@@ -8,7 +8,6 @@
 #ifndef EBTS_COMPAT_H
 #define EBTS_COMPAT_H
 
-#ifdef ECOMOS_BUILD
 
 #include <string.h>
 #include <stddef.h>
@@ -21,5 +20,4 @@
 #define malloc  ebts_malloc
 #define free    ebts_free
 
-#endif /* ECOMOS_BUILD */
 #endif /* EBTS_COMPAT_H */
