@@ -12,6 +12,7 @@ SRCDIR = src
 OBJDIR = build
 TARGET = ebts
 BIN_TARGET = ebts.bin
+OBJCOPY = x86_64-elf-objcopy
 
 # Separate startup assembly from standard C sources
 START_SRC = $(SRCDIR)/start.S
@@ -52,14 +53,10 @@ $(START_OBJ): $(START_SRC)
 bin: $(BIN_TARGET)
 
 $(BIN_TARGET): $(TARGET)
-	x86_64-elf-objcopy -O binary $(TARGET) $(BIN_TARGET)
+	$(OBJCOPY) -O binary $(TARGET) $(BIN_TARGET)
 
 debug: CFLAGS += -DDEBUG -O0
 debug: $(TARGET)
 
 clean:
 	rm -rf $(OBJDIR) $(TARGET) $(BIN_TARGET)
-
-run: $(TARGET)
-	@echo "Error: Cannot execute bare-metal ELF binaries directly on macOS host."
-	@echo "Use QEMU or your microkernel loader to run $(BIN_TARGET)."
