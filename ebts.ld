@@ -32,9 +32,8 @@ SECTIONS {
     }
 
     /* Stack segment: 0x600000 to 0x610000 (64KB) */
-    . = 0x600000;
-    __stack_bottom = .;
-    . += 0x10000;          /* 64KB stack */
+    . = 0x070000;
+    __stack_bottom = . - 0x10000;          /* 64KB stack */
     __stack_top = .;
 
     /DISCARD/ : {

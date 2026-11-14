@@ -12,8 +12,6 @@ _start:
     /* Clear frame pointer for stack trace termination */
     xor %rbp, %rbp
 
-    /* Set RSP to the mapped stack top (0x700000) */
-    mov $__stack_top, %rsp
     /* 16-byte alignment per x86_64 ABI */
     and $-16, %rsp
 

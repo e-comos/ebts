@@ -23,4 +23,7 @@ char* console_readline(char* buf, int len);
 /* printf-style formatted output (supports %s %d %c %%) */
 void console_printf(const char* fmt, ...);
 
+/* Clear the screen */
+void console_clear(void);
+
 #endif /* EBTS_CONSOLE_H */

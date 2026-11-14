@@ -37,7 +37,7 @@ void shell_cleanup(void) {
 
 void shell_print_prompt(shell_state_t *shell) {
     (void)shell;
-    console_print("ebts-1.0 > ");
+    console_print("ebts-1.0 > \n");
 }
 
 char *shell_read_input(void) {
