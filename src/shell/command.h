@@ -42,6 +42,7 @@ error_code_t cmd_goto(shell_state_t *shell, int argc, char *argv[]);
 error_code_t cmd_where(shell_state_t *shell, int argc, char *argv[]);
 error_code_t cmd_connect(shell_state_t *shell, int argc, char *argv[]);
 error_code_t cmd_del(shell_state_t *shell, int argc, char *argv[]);
+error_code_t cmd_create_file(shell_state_t *shell, int argc, char *argv[]);
 error_code_t cmd_create_dir(shell_state_t *shell, int argc, char *argv[]);
 error_code_t cmd_del_dir(shell_state_t *shell, int argc, char *argv[]);
 error_code_t cmd_pm(shell_state_t *shell, int argc, char *argv[]);

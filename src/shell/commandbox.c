@@ -20,6 +20,7 @@ error_code_t commandbox_load_commands(void) {
     command_register("goto", cmd_goto, "Change directory", "Usage: goto <path>");
     command_register("where", cmd_where, "Print current directory", "Usage: where");
     command_register("create.dir", cmd_create_dir, "Create directory", "Usage: create.dir <path>");
+    command_register("create.file", cmd_create_file, "Create an empty file", "Usage: create.file <path>");
     command_register("del.dir", cmd_del_dir, "Remove empty directory", "Usage: del.dir <path>");
     command_register("del", cmd_del, "Remove file/link", "Usage: del <path>");
     command_register("connect", cmd_connect, "Concatenate files to stdout", "Usage: connect <file...>");

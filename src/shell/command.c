@@ -112,12 +112,40 @@ error_code_t cmd_del(shell_state_t *shell, int argc, char *argv[]) {
     return EC_SUCCESS;
 }
 
+error_code_t cmd_create_file(shell_state_t *shell, int argc, char *argv[]) {
+    (void)shell;
+    if (argc < 2) { console_print("Usage: create.file <path>\n"); return EC_ERROR; }
+
+    struct stat info;
+    int result = stat(argv[1], &info);
+    if (result == 0) {
+        console_printf("create.file: %s: already exists\n", argv[1]);
+        return EC_ERROR;
+    }
+    if (result != -ENOENT) {
+        console_printf("create.file: %s: stat failed (%d)\n", argv[1], result);
+        return EC_ERROR;
+    }
+
+    fid_t file = open("f", "w", argv[1]);
+    if (file < 0) {
+        console_printf("create.file: %s: create failed (%d)\n", argv[1], file);
+        return EC_ERROR;
+    }
+    if (close("f", file) != 0) {
+        console_printf("create.file: %s: close failed\n", argv[1]);
+        return EC_ERROR;
+    }
+    console_printf("create.file: %s: created\n", argv[1]);
+    return EC_SUCCESS;
+}
+
 error_code_t cmd_create_dir(shell_state_t *shell, int argc, char *argv[]) {
     (void)shell;
     if (argc < 2) { console_print("Usage: create.dir <path>\n"); return EC_ERROR; }
     uint32_t attr = ULA_MAKE_ATTR(LV_GENERAL, LV_GENERAL, 0, ULA_TYPE_DIR);
     if (mkdir(argv[1], attr) != 0) { console_printf("create.dir: %s: failed\n", argv[1]); return EC_ERROR; }
-    console_printf("(create.dir %s: no FS in dev build)\n", argv[1]);
+    console_printf("(create.dir %s: created)\n", argv[1]);
 	return EC_SUCCESS;
 }
 

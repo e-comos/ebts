@@ -4,17 +4,18 @@
  */
 #include "console.h"
 #include <stdarg.h>
-#include <stdlib.h>
 #include <slfd.h>
+#include <eclib/service_ids.h>
+#include <eclib/service_protocol.h>
 #include <string.h>
 
-#define DISPLAY_SERVICE_PID  2
-#define KBD_SERVICE_PID      3
 #define MSG_CONSOLE_WRITE    1
+#define MSG_CONSOLE_CLEAR    2
 /* Must not collide with the display driver's message numbers
  * (1 = WRITE, 2 = CLEAR, 3 = WRITE_CELLS, 4 = READY, 5 = FAILED): using 2
  * here meant every console_readline() cleared the screen. */
 #define MSG_CONSOLE_READ     6
+#define MSG_CONSOLE_INPUT    7
 
 #define SYS_THREAD_YIELD     3
 
@@ -23,75 +24,91 @@
 #define SCREEN_HEIGHT        25
 #define MAX_LINES_BEFORE_CLEAR 20
 
+static ipc_message_t console_message;
+static uint32_t display_thread_id;
+static uint32_t keyboard_thread_id;
+static uint32_t next_sequence;
+
+static uint32_t allocate_sequence(void)
+{
+	return __sync_add_and_fetch(&next_sequence, 1u);
+}
+
 /* ebts has no syscall header of its own, so wrap the yield syscall here. */
 static void console_yield(void) {
     __asm__ volatile("syscall" : : "a"((long)SYS_THREAD_YIELD)
                      : "rcx", "r11", "memory");
 }
 
-void console_putchar(char c) {
-    ipc_message_t msg = {0};
-    msg.type = MSG_CONSOLE_WRITE;
-    msg.target = DISPLAY_SERVICE_PID;
-    msg.size = 1;
-    msg.data[0] = c;
-
-    long ret;
-    register long r10 __asm__("r10") = 0;
-    register long r8  __asm__("r8")  = 0;
-    register long r9  __asm__("r9")  = 0;
-    __asm__ volatile (
-        "syscall"
-        : "=a"(ret)
-        : "a"(1L),
-          "D"((long)DISPLAY_SERVICE_PID),
-          "S"((long)&msg),
-          "d"(0L),
-          "r"(r10),
-          "r"(r8),
-          "r"(r9)
-        : "rcx", "r11", "memory"
-    );
-    (void)ret;
+static int send_console_message(uint32_t type, uint32_t target,
+								uint32_t sequence, const void *data,
+								uint32_t size)
+{
+	if (size > IPC_MAX_DATA_SIZE || (size && !data))
+		return -1;
+	memset(&console_message, 0, sizeof(console_message));
+	console_message.type = type;
+	console_message.target = target;
+	console_message.sequence = sequence;
+	console_message.size = size;
+	if (size)
+		memcpy(console_message.data, data, size);
+	return sys_ipc_send(target, &console_message);
 }
 
-/* Send the whole string as a single IPC message, using the same hand-written
- * syscall that console_putchar() uses.
- *
- * Two earlier variants were tried and both failed: going through eclib's
- * ipc_send_msg() the message never reached the display driver at all, and
- * sending one character at a time got only the first character through.
- * One multi-byte message is the shape that is known to work (each hello
- * character travels as a single-byte message). */
+static int lookup_service(uint32_t service_id, uint32_t *thread_id)
+{
+	service_lookup_request_t request = { .service_id = service_id };
+	uint32_t sequence = allocate_sequence();
+	if (send_console_message(MSG_SERVICE_LOOKUP, INIT_SERVICE_THREAD_ID,
+							 sequence, &request, sizeof(request)) != 0)
+		return -1;
+	for (;;) {
+		if (sys_ipc_receive(&console_message) != 0)
+			return -1;
+		if (console_message.type != MSG_SERVICE_LOOKUP ||
+			console_message.source != INIT_SERVICE_THREAD_ID ||
+			console_message.sequence != sequence ||
+			console_message.size < sizeof(service_lookup_reply_t))
+			continue;
+		service_lookup_reply_t reply;
+		memcpy(&reply, console_message.data, sizeof(reply));
+		if (reply.result < 0 || !reply.thread_id)
+			return -1;
+		*thread_id = reply.thread_id;
+		return 0;
+	}
+}
+
+static int ensure_console_services(void)
+{
+	if (!display_thread_id &&
+		lookup_service(SERVICE_VGA_DISPLAY, &display_thread_id) != 0)
+		return -1;
+	if (!keyboard_thread_id &&
+		lookup_service(SERVICE_KEYBOARD_INPUT, &keyboard_thread_id) != 0)
+		return -1;
+	return 0;
+}
+
+void console_putchar(char c) {
+	if (ensure_console_services() != 0)
+		return;
+	(void)send_console_message(MSG_CONSOLE_WRITE, display_thread_id, 0,
+							   &c, 1u);
+}
+
+/* Batch output into one IPC message to reduce syscall overhead. */
 void console_print(const char *str) {
-    if (!str) return;
-
-    ipc_message_t msg = {0};
-    size_t len = 0;
-
-    while (str[len] && len < IPC_MAX_DATA_SIZE) {
-        msg.data[len] = (uint8_t)str[len];
-        len++;
-    }
-    if (len == 0) return;
-
-    msg.type = MSG_CONSOLE_WRITE;
-    msg.target = DISPLAY_SERVICE_PID;
-    msg.size = (uint32_t)len;
-
-    long ret;
-    __asm__ volatile (
-        "syscall"
-        : "=a"(ret)
-        : "a"(1L),
-          "D"((long)DISPLAY_SERVICE_PID),
-          "S"((long)&msg),
-          "d"(0L)
-        : "rcx", "r11", "memory"
-    );
-    (void)ret;
-
-    console_yield();
+	if (!str || ensure_console_services() != 0)
+		return;
+	size_t len = 0;
+	while (str[len] && len < IPC_MAX_DATA_SIZE)
+		len++;
+	if (len)
+		(void)send_console_message(MSG_CONSOLE_WRITE, display_thread_id, 0,
+								   str, (uint32_t)len);
+	console_yield();
 }
 
 char *console_readline(char *buf, int len) {
@@ -102,8 +119,8 @@ char *console_readline(char *buf, int len) {
     static int cursor_y = 0;
     
     int i = 0;
-    ipc_message_t *resp = malloc(sizeof(ipc_message_t));
-    if (!resp) return 0;
+    if (ensure_console_services() != 0)
+        return 0;
     
     /* Check if we need to clear screen due to too many lines */
     if (line_count >= MAX_LINES_BEFORE_CLEAR) {
@@ -114,18 +131,25 @@ char *console_readline(char *buf, int len) {
     }
     
     while (i < len - 1) {
-        memset(resp, 0, sizeof(ipc_message_t));
-        ipc_send_msg(MSG_CONSOLE_READ, 0, KBD_SERVICE_PID, 0, 0);
-        if (ipc_receive_msg(resp, -1) != 0 || resp->size == 0) {
-            if (i == 0) { free(resp); return 0; }
+        uint32_t sequence = allocate_sequence();
+        if (send_console_message(MSG_CONSOLE_READ, keyboard_thread_id,
+                                 sequence, 0, 0) != 0 ||
+            sys_ipc_receive(&console_message) != 0 ||
+            console_message.type != MSG_CONSOLE_INPUT ||
+            console_message.source != keyboard_thread_id ||
+            console_message.sequence != sequence ||
+            console_message.size == 0) {
+            if (i == 0)
+                return 0;
             break;
         }
         
-        char c = (char)resp->data[0];
+        char c = (char)console_message.data[0];
         
         if (c == '\n' || c == '\r') {
             /* Handle Enter key */
-            ipc_send_msg(MSG_CONSOLE_WRITE, 0, DISPLAY_SERVICE_PID, 1, "\n");
+            (void)send_console_message(MSG_CONSOLE_WRITE, display_thread_id,
+                                       0, "\n", 1u);
             cursor_x = 0;
             cursor_y++;
             line_count++;
@@ -144,7 +168,8 @@ char *console_readline(char *buf, int len) {
             /* Handle Backspace */
             if (i > 0) {
                 i--;
-                ipc_send_msg(MSG_CONSOLE_WRITE, 0, DISPLAY_SERVICE_PID, 3, "\b \b");
+                (void)send_console_message(MSG_CONSOLE_WRITE,
+                                           display_thread_id, 0, "\b \b", 3u);
                 cursor_x--;
                 if (cursor_x < 0) {
                     cursor_x = SCREEN_WIDTH - 1;
@@ -158,7 +183,8 @@ char *console_readline(char *buf, int len) {
         /* Handle regular character input */
         if (c >= 32 && c <= 126) {  /* Printable ASCII characters */
             buf[i++] = c;
-            ipc_send_msg(MSG_CONSOLE_WRITE, 0, DISPLAY_SERVICE_PID, 1, &c);
+            (void)send_console_message(MSG_CONSOLE_WRITE, display_thread_id,
+                                       0, &c, 1u);
             
             /* Update cursor position */
             cursor_x++;
@@ -177,7 +203,6 @@ char *console_readline(char *buf, int len) {
         }
     }
     
-    free(resp);
     buf[i] = '\0';
     return buf;
 }
@@ -191,7 +216,9 @@ static void _print_uint(unsigned int v) {
 }
 
 void console_clear(void) {
-    ipc_send_msg(2, 0, DISPLAY_SERVICE_PID, 0, 0); /* CLEAR message type */
+    if (ensure_console_services() == 0)
+        (void)send_console_message(MSG_CONSOLE_CLEAR, display_thread_id,
+                                   0, 0, 0);
     console_yield();
 }
 
