@@ -1,7 +1,7 @@
 /**
- * ebts - E-comOS Basic Terminal Shell
- * Copyright (C) 2025 E-comOS Project
- */
+	* ebts - E-comOS Basic Terminal Shell
+	* Copyright (C) 2025 E-comOS Project
+	*/
 #ifndef COMMANDBOX_H
 #define COMMANDBOX_H
 

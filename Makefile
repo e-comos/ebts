@@ -3,8 +3,9 @@ AS      = x86_64-elf-as
 
 # User-local prefix pointing to where eclib was installed
 PREFIX  ?= $(HOME)/.local/eclib
+SYSCONTROL_INCLUDE ?= ../Documents/syscontrol/include
 
-CFLAGS  = -Wall -Wextra -std=c99 -g -Iinclude/ -I$(PREFIX)/include -ffreestanding -nostdlib -static -fno-pie -no-pie -mno-red-zone
+CFLAGS  = -Wall -Wextra -std=c99 -g -Iinclude/ -I$(PREFIX)/include -I$(HOME)/.local/eclib/include -I$(SYSCONTROL_INCLUDE) -ffreestanding -nostdlib -static -fno-pie -no-pie -mno-red-zone
 LDFLAGS = -L$(PREFIX)/lib -nostdlib -static -no-pie -Wl,-Map=service.map -T ebts.ld
 LDLIBS  = -leclib
 

@@ -1,10 +1,10 @@
 /**
- * ebts - E-comOS Basic Terminal Shell
- * Copyright (C) 2025 E-comOS Project
- *
- * console.h - IPC-based console I/O for E-comOS target
- * On dev build these are thin wrappers around stdio.
- */
+	* ebts - E-comOS Basic Terminal Shell
+	* Copyright (C) 2025 E-comOS Project
+	*
+	* console.h - IPC-based console I/O for E-comOS target
+	* On dev build these are thin wrappers around stdio.
+	*/
 #ifndef EBTS_CONSOLE_H
 #define EBTS_CONSOLE_H
 
